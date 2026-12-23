@@ -92,7 +92,7 @@ def get_overview() -> dict:
             """
             SELECT
                 COUNT(*) AS rated_count,
-                COALESCE(SUM(CASE WHEN is_roaming = 1 THEN 1 ELSE 0 END), 0) AS roaming_count
+                COALESCE(SUM(CASE WHEN is_roaming THEN 1 ELSE 0 END), 0) AS roaming_count
             FROM rated_cdrs
             """
         )

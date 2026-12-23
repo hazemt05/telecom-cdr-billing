@@ -109,7 +109,7 @@ def rate_mediated_file(clean_file: Path) -> dict:
                         duration_sec,
                         data_mb,
                         origin,
-                        1 if is_roaming else 0,
+                        bool(is_roaming),
                         bundle_deducted,
                         charge,
                     ),
@@ -156,15 +156,15 @@ def generate_month_end_invoices(billing_month: str | None = None) -> list[dict]:
                 s.msisdn,
                 p.monthly_fee,
                 COUNT(r.id) AS cdr_count,
-                COALESCE(SUM(CASE WHEN r.service_type = 'VOICE' AND r.is_roaming = 0 THEN r.rated_amount ELSE 0 END), 0) AS voice_charges,
-                COALESCE(SUM(CASE WHEN r.service_type = 'SMS' AND r.is_roaming = 0 THEN r.rated_amount ELSE 0 END), 0) AS sms_charges,
-                COALESCE(SUM(CASE WHEN r.service_type = 'DATA_5G' AND r.is_roaming = 0 THEN r.rated_amount ELSE 0 END), 0) AS data_charges,
-                COALESCE(SUM(CASE WHEN r.is_roaming = 1 THEN r.rated_amount ELSE 0 END), 0) AS roaming_charges
+                COALESCE(SUM(CASE WHEN r.service_type = 'VOICE' AND NOT r.is_roaming THEN r.rated_amount ELSE 0 END), 0) AS voice_charges,
+                COALESCE(SUM(CASE WHEN r.service_type = 'SMS' AND NOT r.is_roaming THEN r.rated_amount ELSE 0 END), 0) AS sms_charges,
+                COALESCE(SUM(CASE WHEN r.service_type = 'DATA_5G' AND NOT r.is_roaming THEN r.rated_amount ELSE 0 END), 0) AS data_charges,
+                COALESCE(SUM(CASE WHEN r.is_roaming THEN r.rated_amount ELSE 0 END), 0) AS roaming_charges
             FROM subscribers s
             JOIN tariff_plans p ON s.plan_id = p.plan_id
             LEFT JOIN rated_cdrs r
                 ON r.subscriber_id = s.subscriber_id
-                AND substr(r.event_timestamp, 1, 7) = %s
+                AND substr(CAST(r.event_timestamp AS TEXT), 1, 7) = %s
             GROUP BY s.subscriber_id, s.msisdn, p.monthly_fee
             ORDER BY s.subscriber_id
             """,
