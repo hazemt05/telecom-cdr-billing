@@ -39,9 +39,11 @@ jobs:
           EC2_USER: ${{ secrets.EC2_USER }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
-          printf '%s\n' "$EC2_SSH_KEY" > deploy_key.pem
+          CLEAN_HOST=$(printf '%s' "$EC2_HOST" | tr -d '[:space:]')
+          CLEAN_USER=$(printf '%s' "$EC2_USER" | tr -d '[:space:]')
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > deploy_key.pem
           chmod 600 deploy_key.pem
-          ssh -i deploy_key.pem -o StrictHostKeyChecking=no "${EC2_USER}@${EC2_HOST}" << 'EOF'
+          ssh -i deploy_key.pem -o StrictHostKeyChecking=no "${CLEAN_USER}@${CLEAN_HOST}" << 'EOF'
             set -e
             cd ~/telecom-cdr-billing
             git pull origin main
