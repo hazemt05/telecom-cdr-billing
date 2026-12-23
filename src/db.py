@@ -39,7 +39,11 @@ class DBConnection:
 
     def execute(self, sql: str, params: tuple = ()) -> Any:
         cur = self._conn.cursor()
-        cur.execute(self._adapt_sql(sql), params)
+        adapted = self._adapt_sql(sql)
+        if params:
+            cur.execute(adapted, params)
+        else:
+            cur.execute(adapted)
         return cur
 
     def fetchall(self, sql: str, params: tuple = ()) -> list[dict]:
