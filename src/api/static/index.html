@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>National Telecom — CDR Mediation &amp; Billing Engine</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .btn { background: var(--accent); color: #0f172a; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn:hover { opacity: 0.9; }
+    .btn-warn { background: var(--warn); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .card { background: var(--card); border-radius: 12px; padding: 16px; border: 1px solid #334155; }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 1.7rem; font-weight: 700; margin-top: 6px; }
+    .section { margin-bottom: 24px; }
+    .section h2 { font-size: 1.1rem; margin: 0 0 12px; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #334155; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge-ok { background: #14532d; color: #86efac; }
+    .badge-warn { background: #78350f; color: #fde68a; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    input, select { background: #0f172a; color: var(--text); border: 1px solid #475569; padding: 8px 10px; border-radius: 6px; }
+    #statusMsg { color: var(--ok); font-size: 0.9rem; margin-left: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>National Telecom Operator — CDR Mediation &amp; Billing Engine</h1>
+        <div class="subtitle">AWS Cloud Prototype • 5-Min Mediation, Memory-Optimized Rating, High-IOPS Invoicing &amp; Lawful-Intercept RBAC</div>
+      </div>
+      <div>
+        <button class="btn" onclick="runPipeline()">+ Simulate 5-Min CDR Batch (1,000 CDRs)</button>
+        <span id="statusMsg"></span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card"><div class="kpi-label">Raw CDRs Ingested</div><div class="kpi-val" id="kpiRaw">0</div></div>
+      <div class="card"><div class="kpi-label">Duplicates Blocked</div><div class="kpi-val" style="color:var(--warn)" id="kpiDupes">0</div></div>
+      <div class="card"><div class="kpi-label">Malformed Quarantined</div><div class="kpi-val" style="color:var(--err)" id="kpiBad">0</div></div>
+      <div class="card"><div class="kpi-label">Roaming CDRs Rated</div><div class="kpi-val" style="color:var(--accent)" id="kpiRoam">0</div></div>
+      <div class="card"><div class="kpi-label">Month-End Billed Total</div><div class="kpi-val" style="color:var(--ok)" id="kpiRev">$0.00</div></div>
+    </div>
+
+    <div class="card section">
+      <h2>1. Month-End Subscriber Invoices (Masked for Billing Analyst)</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>MSISDN</th><th>Plan</th><th>CDRs</th><th>Monthly Fee</th><th>Voice</th><th>SMS</th><th>5G Data</th><th>Roaming</th><th>Total</th></tr></thead>
+          <tbody id="invoicesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card section">
+      <h2>2. Telecom Security — Lawful Intercept &amp; RBAC Demo</h2>
+      <div class="controls">
+        <select id="roleSelect">
+          <option value="analyst">Role: BILLING_ANALYST (Masked Numbers)</option>
+          <option value="intercept">Role: LAWFUL_INTERCEPT (Unmasked + Warrant Required)</option>
+        </select>
+        <input id="apiKeyInput" type="password" placeholder="API Key (required for Intercept)" />
+        <input id="msisdnInput" value="+201000000001" placeholder="Target MSISDN" />
+        <input id="warrantInput" placeholder="Warrant ID (e.g. WRT-2026-991)" />
+        <button class="btn btn-warn" onclick="queryCdrHistory()">Query Call History</button>
+      </div>
+      <div id="securityError" style="color:var(--err); margin-bottom:8px;"></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>CDR ID</th><th>Service</th><th>Caller</th><th>Callee</th><th>Origin</th><th>Duration/MB</th><th>Billed</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card section">
+      <h2>3. Immutable Telecom Security Audit Log</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Target MSISDN</th><th>Warrant ID</th><th>Records</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function refreshAll() {
+      const ov = await (await fetch('/api/overview')).json();
+      document.getElementById('kpiRaw').textContent = ov.batches.total_raw;
+      document.getElementById('kpiDupes').textContent = ov.batches.total_dupes;
+      document.getElementById('kpiBad').textContent = ov.batches.total_malformed;
+      document.getElementById('kpiRoam').textContent = ov.rated.roaming_count;
+      document.getElementById('kpiRev').textContent = '$' + Number(ov.revenue.grand_total || 0).toFixed(2);
+
+      const inv = await (await fetch('/api/invoices')).json();
+      document.getElementById('invoicesBody').innerHTML = inv.invoices.slice(0, 10).map(r => `
+        <tr>
+          <td><code>${r.msisdn}</code></td><td>${r.plan_name}</td><td>${r.cdr_count}</td>
+          <td>$${r.monthly_fee.toFixed(2)}</td><td>$${r.voice_charges.toFixed(2)}</td>
+          <td>$${r.sms_charges.toFixed(2)}</td><td>$${r.data_charges.toFixed(2)}</td>
+          <td style="color:var(--warn)">$${r.roaming_charges.toFixed(2)}</td>
+          <td><strong>$${r.total_amount.toFixed(2)}</strong></td>
+        </tr>`).join('');
+
+      const aud = await (await fetch('/api/audit-logs')).json();
+      document.getElementById('auditBody').innerHTML = aud.logs.map(l => `
+        <tr>
+          <td>${l.accessed_at}</td>
+          <td><span class="badge ${l.actor_role === 'LAWFUL_INTERCEPT' ? 'badge-warn' : 'badge-ok'}">${l.actor_role}</span></td>
+          <td>${l.action}</td><td><code>${l.target_msisdn}</code></td>
+          <td>${l.warrant_id || '-'}</td><td>${l.records_returned}</td>
+        </tr>`).join('');
+    }
+
+    async function runPipeline() {
+      const msg = document.getElementById('statusMsg');
+      msg.textContent = 'Running Mediation + Rating + Invoicing...';
+      await fetch('/api/pipeline/run?records=1000', { method: 'POST' });
+      msg.textContent = 'Batch processed!';
+      await refreshAll();
+    }
+
+    async function queryCdrHistory() {
+      const role = document.getElementById('roleSelect').value;
+      const msisdn = document.getElementById('msisdnInput').value.trim();
+      const warrant = document.getElementById('warrantInput').value.trim();
+      const errBox = document.getElementById('securityError');
+      errBox.textContent = '';
+
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      const headers = {};
+      if (apiKey) headers['X-API-Key'] = apiKey;
+      if (warrant) headers['X-Warrant-Id'] = warrant;
+
+      const res = await fetch(`/api/cdr-history/${encodeURIComponent(msisdn)}`, { headers });
+      const data = await res.json();
+      if (!res.ok) {
+        errBox.textContent = `Blocked (${res.status}): ${data.detail}`;
+        document.getElementById('historyBody').innerHTML = '';
+        return;
+      }
+      document.getElementById('historyBody').innerHTML = data.records.map(r => `
+        <tr>
+          <td><code>${r.cdr_id}</code></td><td>${r.service_type}</td>
+          <td><code>${r.caller_msisdn}</code></td><td><code>${r.callee_msisdn || '-'}</code></td>
+          <td>${r.origin_country}${r.is_roaming ? ' (ROAM)' : ''}</td>
+          <td>${r.service_type === 'DATA_5G' ? r.data_volume_mb + ' MB' : r.duration_sec + ' s'}</td>
+          <td>$${Number(r.rated_amount).toFixed(4)}</td>
+        </tr>`).join('');
+      await refreshAll();
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

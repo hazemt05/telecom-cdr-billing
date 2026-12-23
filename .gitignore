@@ -1,0 +1,19 @@
+# Environment & Secrets (NEVER commit .env or AWS keys)
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local runtime data & SQLite DB
+data/telecom_billing.db
+data/raw_cdrs/*.csv
+data/mediated/*.csv
+data/quarantine/*.csv
+data/processed/*.csv
+data/archive/*.csv
