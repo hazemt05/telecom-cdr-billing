@@ -108,10 +108,10 @@
       document.getElementById('invoicesBody').innerHTML = inv.invoices.slice(0, 10).map(r => `
         <tr>
           <td><code>${r.msisdn}</code></td><td>${r.plan_name}</td><td>${r.cdr_count}</td>
-          <td>$${r.monthly_fee.toFixed(2)}</td><td>$${r.voice_charges.toFixed(2)}</td>
-          <td>$${r.sms_charges.toFixed(2)}</td><td>$${r.data_charges.toFixed(2)}</td>
-          <td style="color:var(--warn)">$${r.roaming_charges.toFixed(2)}</td>
-          <td><strong>$${r.total_amount.toFixed(2)}</strong></td>
+          <td>$${Number(r.monthly_fee).toFixed(2)}</td><td>$${Number(r.voice_charges).toFixed(2)}</td>
+          <td>$${Number(r.sms_charges).toFixed(2)}</td><td>$${Number(r.data_charges).toFixed(2)}</td>
+          <td style="color:var(--warn)">$${Number(r.roaming_charges).toFixed(2)}</td>
+          <td><strong>$${Number(r.total_amount).toFixed(2)}</strong></td>
         </tr>`).join('');
 
       const aud = await (await fetch('/api/audit-logs')).json();
