@@ -28,9 +28,23 @@ def rate_mediated_file(clean_file: Path) -> dict:
     batch_id = clean_file.stem.replace("_clean", "")
 
     with get_db() as db:
-        # Load tariff plans & subscribers into memory (simulating memory-optimized rating engine)
-        plans = {p["plan_id"]: p for p in db.fetchall("SELECT * FROM tariff_plans")}
-        subs = {s["msisdn"]: s for s in db.fetchall("SELECT * FROM subscribers")}
+        # Load tariff plans & subscribers into memory (convert Postgres Decimal -> float)
+        plans = {}
+        for p in db.fetchall("SELECT * FROM tariff_plans"):
+            p["monthly_fee"] = float(p["monthly_fee"])
+            p["voice_rate_per_min"] = float(p["voice_rate_per_min"])
+            p["sms_rate_per_msg"] = float(p["sms_rate_per_msg"])
+            p["data_rate_per_mb"] = float(p["data_rate_per_mb"])
+            p["roaming_multiplier"] = float(p["roaming_multiplier"])
+            p["included_data_mb"] = float(p["included_data_mb"])
+            plans[p["plan_id"]] = p
+
+        subs = {}
+        for s in db.fetchall("SELECT * FROM subscribers"):
+            s["rem_voice_mins"] = int(s["rem_voice_mins"])
+            s["rem_sms_count"] = int(s["rem_sms_count"])
+            s["rem_data_mb"] = float(s["rem_data_mb"])
+            subs[s["msisdn"]] = s
 
         rated_count = 0
         total_revenue = 0.0
